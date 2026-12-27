@@ -16,44 +16,34 @@
 //!   error, allowing for more robust or graceful error handling. While `std::Vec` has some fallible
 //!   methods, most are still unstable.
 //!
-//! - **Custom Allocator Support**: Since Rust’s allocator API is unstable, `FlexArr` introduces
-//!   the `AltAllocator` trait as an alternative to the standard `Allocator` trait. If the the
-//!   allocator API is stabilized, this will basically just become an an alias for `Allocator`.
+//! - **Custom Allocator Support**: Rust’s standard allocator API was just recently stabilized yay!.
+//!   `FlexArr` now uses that to allow custom allocators. The `AltAllocator` trait has been made just
+//!   an alias of the `Allocator` for compatibility. Now with `FlexArr`, you can easily use custom
+//!   memory allocators using the core library `Allocator` trait.
 //!
 //! ## Feature Flags
 //!
-//! - `std_alloc` – Enables a wrapper called `Global` that implements `AltAllocator` using the standard
-//!   allocator APIs.
-//!
-//! - `alloc_unstable` – Enables support for Rust’s unstable `Allocator` trait for custom
-//!   allocators. When used with `std_alloc`, this re-exports the `Global` type from `std` instead
-//!   of the custom wrapper named `Global`.
-//!
-//! - `alloc_api2`
-//!   Enables support for the `allocator-api2` crate, which also provides an `Allocator` trait
-//!   in stable rust. This way if you already have allocators written against this you can use
-//!   them with the `flex_array` crate.
-//!   **Note:** This feature should not be enabled with `alloc_unstable` feature. If
-//!   you want to use both just able to enable `alloc_unstable` and `nightly` in the
-//!   `allocator-api2` crate. Additionally, if you are using the `nightly` feature of the
-//!  `allocator-api2` crate you will need to enable the `alloc_unstable` feature.
+//! - `std_alloc` – Enables `std::alloc::Global` as the default allocator which implements `Allocator`. Useful for a std environment.
 
 #![no_std]
-#![cfg_attr(feature = "alloc_unstable", feature(allocator_api))]
 
 #[cfg(any(feature = "std_alloc", test))]
 extern crate std;
 
-pub mod alloc;
 mod flex_array;
 pub mod types;
 
 pub use flex_array::FlexArr;
 
-// Kinda annoying I could avoid this with specialization, but I can only have one blanket impl for AltAllocator unless
-// I used specialization. However, I decided against having a specialization flag. Specialization has soundness holes
-// and can crash the compiler. So just treat this as a compiler error for now. =(
-#[cfg(all(feature = "alloc_api2", feature = "alloc_unstable"))]
-compile_error!(
-    "Cannot enable both `alloc_api2` and `alloc_unstable` features, Instead, enable `nightly` for the Allocator Api2 crate and just `alloc_unstable`"
-);
+pub mod alloc {
+    /// Just an alias of `core::alloc::AllocError``
+    ///
+    /// Exists to maintain compatibility.
+    pub use core::alloc::AllocError;
+    /// Just an alias of `core::alloc::Allocator`
+    ///
+    /// Exists to maintain compatibility.
+    pub use core::alloc::Allocator as AltAllocator;
+    #[cfg(feature = "std_alloc")]
+    pub use std::alloc::Global;
+}

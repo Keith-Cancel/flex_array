@@ -13,7 +13,7 @@ I created `FlexArr` to address some of the limitations inherent in Rust’s stan
   Unlike `std::Vec`, which may panic on allocation failure, `FlexArr` employs fallible allocations. Instead of crashing your application, it returns a `FlexArrErr`, allowing you to implement more graceful error handling. This is particularly advantageous in environments where stability is critical.
 
 - **Custom Allocator Support**
-  Rust’s standard allocator API remains unstable. To work around this, `FlexArr` introduces the `AltAllocator` trait as an alternative to the standard `Allocator` trait. With `FlexArr`, you can easily integrate custom memory allocators, and if the allocator API stabilizes in the future, `AltAllocator` can effectively become an alias for `Allocator`.
+  Rust’s standard allocator API was just recently stabilized yay!. `FlexArr` uses that to allow custom allocators. The `AltAllocator` has been made just an alias of the `Allocator` for compatibility. Now with `FlexArr`, you can easily use custom memory allocators using the core library `Allocator` trait.
 
 ## Key Features
 
@@ -26,16 +26,7 @@ I created `FlexArr` to address some of the limitations inherent in Rust’s stan
 ## Feature Flags
 
 - **`std_alloc`**
-  Enables a wrapper type called `Global` that implements `AltAllocator` using the standard allocator APIs. This provides a drop-in replacement for applications that rely on the standard memory allocator.
-
-- **`alloc_unstable`**
-  Enables support for Rust’s unstable `Allocator` trait for custom memory allocators. When used in conjunction with `std_alloc`, this feature re-exports the `Global` type directly from the `std` crate rather than using the custom `Global` wrapper provided by `flex_array`.
-
-- **`alloc_api2`**
-  Enables support for the `allocator-api2` crate, which also provides an `Allocator` trait in stable rust. This way if you already have allocators written against this you can use them with the `flex_array` crate.
-  **Note:** This feature should not be enabled with `alloc_unstable` feature. If you want to use both
-  just able to enable `alloc_unstable` and `nightly` in the `allocator-api2` crate. Additionally, if you
-  are using the `nightly` feature of the `allocator-api2` crate you will need to enable the `alloc_unstable` feature.
+  Enables `std::alloc::Global` as the default allocator which implements `Allocator`. Useful for a std environment.
 
 ## Getting Started
 Add `flex_array` to your `Cargo.toml`.
@@ -53,11 +44,11 @@ flex_array = { version = "0.2.5",  features = ["std_alloc"] }
 
 ```rust
 use flex_array::FlexArr;
-use flex_array::alloc::{AllocError, AltAllocator};
+use core::alloc::{AllocError, Allocator};
 
 struct YourAllocator;
 
-unsafe impl AltAllocator for YourAllocator {
+unsafe impl Allocator for YourAllocator {
     fn allocate(
         &self,
         _layout: core::alloc::Layout,

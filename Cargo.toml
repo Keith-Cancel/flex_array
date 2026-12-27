@@ -1,7 +1,8 @@
 [package]
 name = "flex_array"
-version = "0.2.5"
+version = "0.2.6"
 edition = "2024"
+rust-version = "1.100"
 authors = ["Keith Cancel <admin@keith.pro>"]
 description = "A `#[no_std]` flexible array much like std::Vec but with custom indices and length and capacity types."
 keywords = ["no_std", "vec", "vector", "array"]
@@ -19,5 +20,3 @@ allocator-api2 = { version = "0.2.21", optional = true }
 [features]
 default = []
 std_alloc = []
-alloc_unstable = []
-alloc_api2 = ["dep:allocator-api2"]
