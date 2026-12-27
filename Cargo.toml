@@ -1,6 +1,6 @@
 [package]
 name = "flex_array"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Keith Cancel <admin@keith.pro>"]
@@ -13,9 +13,6 @@ license = "MIT"
 
 [package.metadata.docs.rs]
 features = ["std_alloc"]
-
-[dependencies]
-allocator-api2 = { version = "0.2.21", optional = true }
 
 [features]
 default = []
