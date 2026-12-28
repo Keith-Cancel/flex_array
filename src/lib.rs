@@ -35,6 +35,7 @@ pub mod types;
 
 pub use flex_array::FlexArr;
 
+/// Aliases for compatibility.
 pub mod alloc {
     /// Just an alias of `core::alloc::AllocError``
     ///

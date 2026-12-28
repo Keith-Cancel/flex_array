@@ -1,5 +1,6 @@
 use core::alloc::Layout;
 use core::marker::PhantomData;
+use core::mem::MaybeUninit;
 use core::mem::forget;
 use core::ops::Index;
 use core::ops::IndexMut;
@@ -60,7 +61,7 @@ where
     pub const fn new_in(alloc: A) -> Self {
         return Self {
             inner: Inner::new_in::<T>(alloc),
-            _ph:   PhantomData,
+            _ph: PhantomData,
         };
     }
 
@@ -73,7 +74,7 @@ where
         inner.expand_capacity_to(capacity, Self::LAYOUT)?;
         return Ok(Self {
             inner: inner,
-            _ph:   PhantomData,
+            _ph: PhantomData,
         });
     }
 
@@ -447,6 +448,7 @@ where
     */
 
     /// Returns a reference to the underlying storage as a slice.
+    ///
     /// Unfortunately, since a `slice` is a built in type, the indexing operations
     /// on it will be a `usize`.
     #[inline]
@@ -455,11 +457,23 @@ where
     }
 
     /// Returns a mutable reference to the underlying storage as a slice.
+    ///
     /// Unfortunately, since a `slice` is a built in type, the indexing operations
     /// on it will be a `usize`.
     #[inline]
     pub fn as_mut_slice(&mut self) -> &mut [T] {
         unsafe { slice::from_raw_parts_mut(self.as_mut_ptr(), self.inner.length.as_usize()) }
+    }
+
+    /// Return the spare capacity beyond the current length as a slice of `MaybeUninit<T>`.
+    ///
+    /// Unfortunately, since a `slice` is a built in type, the indexing operations
+    /// on it will be a `usize`.
+    pub fn spare_capacity_mut(&mut self) -> &mut [MaybeUninit<T>] {
+        let len = self.len().as_usize();
+        let spr = self.capacity().as_usize() - len;
+        let ptr = unsafe { self.inner.get_mut_ptr::<T>().add(len) };
+        return unsafe { core::slice::from_raw_parts_mut(ptr.cast(), spr) };
     }
 }
 
@@ -564,12 +578,12 @@ where
     pub const unsafe fn from_parts(ptr: NonNull<T>, length: L, capacity: L, alloc: A) -> Self {
         return Self {
             inner: Inner {
-                ptr:      ptr.cast(),
-                length:   length,
+                ptr: ptr.cast(),
+                length: length,
                 capacity: capacity,
-                alloc:    alloc,
+                alloc: alloc,
             },
-            _ph:   PhantomData,
+            _ph: PhantomData,
         };
     }
 
@@ -595,6 +609,24 @@ where
 
         forget(self);
         return (ptr, len, cap, alloc);
+    }
+
+    /// Set the length of the `FlexArr`, much like `Vec`'s `set_len()`
+    ///
+    /// Using this comes with various safety considerations
+    /// that should be considered. Additionally if the type `T`
+    /// requires dropping that will be left on you to handle if
+    /// `new_len` shrinks consider [`FlexArr::truncate()`] instead.
+    ///
+    /// # Safety
+    ///
+    /// - `new_len` must be less than or equal to [`FlexArr::capacity()`].
+    /// - The data beyond the `old_len`, must be initialized.
+    ///
+    /// The function [`FlexArr::spare_capacity_mut()`] can be used to get
+    /// the uninitialized data if growing the `FlexArr`.
+    pub const unsafe fn set_len(&mut self, new_len: L) {
+        self.inner.length = new_len;
     }
 }
 
